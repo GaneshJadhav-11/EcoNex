@@ -46,6 +46,24 @@ class SyncWorker(
             }
         }
 
+        // Sync pending profiles
+        val pendingProfiles = repository.getPendingRecyclerProfiles()
+        for (profile in pendingProfiles) {
+            val success = repository.syncRecyclerProfile(profile)
+            if (!success) {
+                allSuccess = false
+            }
+        }
+
+        // Sync pending offers
+        val pendingOffers = repository.getPendingOffers()
+        for (offer in pendingOffers) {
+            val success = repository.syncOffer(offer)
+            if (!success) {
+                allSuccess = false
+            }
+        }
+
         return if (allSuccess) Result.success() else Result.retry()
     }
 

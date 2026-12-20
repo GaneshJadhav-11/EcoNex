@@ -1,218 +1,110 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Digital Handover</title>
-
-    <link rel="stylesheet"
-          href="css/style.css">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Handover & Traceability | EcoNex</title>
+    <link rel="stylesheet" href="css/style.css">
 </head>
+<body class="app-page">
 
+<div class="dashboard-layout">
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+        <header class="top-header">
+            <h2 id="pageTitle" style="font-size:20px; font-weight:700;">E-Waste Traceability & Handover</h2>
+            <button class="quiet-btn" onclick="location.href='collector.html'">â† Back to Dashboard</button>
+        </header>
 
-<body class="app-page form-page">
+        <div class="page-wrapper" style="max-width: 800px; margin: 0 auto;">
 
-<div class="page"><div class="header app-header"><div><a class="brand brand--small" href="collector.html"><span class="brand-mark">E</span><span>EcoNex</span></a><p>Verified transfer • सत्यापित हस्तांतरण</p></div><button class="quiet-btn" onclick="location.href='collector.html'">← Dashboard</button></div>
-    <div class="card form-card">
-        <span class="section-kicker">SECURE HANDOVER</span><h1>Confirm your handover</h1><p class="form-intro">Check the final weight and price. This creates a traceable recycling record.</p>
+            <div class="detail-panel">
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2ece7; padding-bottom:16px; margin-bottom:16px;">
+                    <div>
+                        <h2 style="margin:0 0 4px; font-size:24px;">Confirm E-Waste Handover</h2>
+                        <p style="color:#6a8277; font-size:13px; margin:0;">Record final weight and complete the traceable recycling transfer.</p>
+                    </div>
+                    <span class="status-badge status-awaiting">Ready for Transfer</span>
+                </div>
 
+                <div id="handoverTimeline" class="trace-timeline" style="display:flex; flex-direction:row; gap:16px; align-items:flex-start; margin-bottom: 30px; padding-left:0;">
+                    <!-- Timeline will be injected here -->
+                </div>
 
-        <div id="handoverDetails"></div>
+                <div id="handoverDetails"></div>
+            </div>
 
-    </div>
-
+        </div>
+    </main>
 </div>
 
+<script src="js/capacitor.js"></script>
+<script src="js/ewaste-store.js"></script>
 
 <script>
 
 function loadHandover() {
-
-    const selectedOffer =
-        JSON.parse(
-            localStorage.getItem(
-                "selectedOffer"
-            )
-        );
-
-
-    const lots =
-        JSON.parse(
-            localStorage.getItem("lots")
-        ) || [];
-
-
-    const container =
-        document.getElementById(
-            "handoverDetails"
-        );
-
+    const selectedOffer = JSON.parse(localStorage.getItem("selectedOffer"));
+    const lots = JSON.parse(localStorage.getItem("lots")) || [];
+    const container = document.getElementById("handoverDetails");
 
     if (!selectedOffer) {
-
         container.innerHTML = `
-
-            <h3>No recycler selected.</h3>
-
-            <br>
-
-            <button
-                class="primary-btn"
-                onclick="
-                    location.href='offers.html'
-                ">
-
-                View Offers
-
-            </button>
-
+            <div style="text-align:center; padding:30px;">
+                <h3 style="margin-bottom:16px;">No recycler selected.</h3>
+                <button class="primary-btn" style="width:auto;" onclick="location.href='offers.html'">View Offers Marketplace</button>
+            </div>
         `;
-
         return;
     }
 
-
-    const lot =
-        lots.find(
-            l =>
-                l.id ===
-                selectedOffer.lotId
-        );
-
+    const lot = lots.find(l => l.id === selectedOffer.lotId);
 
     if (!lot) {
         container.innerHTML = "<p>Lot information not found. Please select an offer again.</p>";
         localStorage.removeItem("selectedOffer");
-
         return;
     }
 
-
-    const estimatedValue =
-        selectedOffer.price *
-        lot.weight;
-
+    const estimatedValue = selectedOffer.price * lot.weight;
+    const user = JSON.parse(localStorage.getItem("user")) || { name: "Collector account" };
 
     container.innerHTML = `
-
-        <div class="lot-card">
-
-            <h2>Transaction Details</h2>
-
-            <hr>
-
-            <p>
-                <strong>Lot ID:</strong>
-                ${lot.id}
-            </p>
-
-            <p><strong>Collector:</strong> Collector account</p>
-
-            <p>
-                <strong>Material:</strong>
-                ${lot.material}
-            </p>
-
-            <p>
-                <strong>Approx Weight:</strong>
-                ${lot.weight} kg
-            </p>
-
-            ${lot.description ? `<p><strong>Description:</strong> ${lot.description}</p>` : ""}
-
-            <p>
-                <strong>Recycler:</strong>
-                ${selectedOffer.recycler}
-            </p>
-
-            <p>
-                <strong>Offer Price:</strong>
-                ₹${selectedOffer.price}/kg
-            </p>
-
-            <p>
-                <strong>Estimated Value:</strong>
-                ₹${estimatedValue}
-            </p>
-
-            <p>
-                <strong>Pickup:</strong>
-                ${selectedOffer.pickup}
-            </p>
-
-            <p><strong>Collection location:</strong> ${lot.location}</p>
-            <p><strong>Created:</strong> ${lot.createdAt}</p>
-            <p><strong>Handover status:</strong> Ready for collector confirmation</p>
-
+        <div class="detail-grid" style="margin-top:0;">
+            <div class="detail-box"><label>Lot ID</label><p>${lot.id}</p></div>
+            <div class="detail-box"><label>Material</label><p>${lot.material}</p></div>
+            <div class="detail-box"><label>Collector</label><p>${user.name}</p></div>
+            <div class="detail-box"><label>Verified Recycler</label><p>${selectedOffer.recycler}</p></div>
+            <div class="detail-box"><label>Expected Weight</label><p>${lot.weight} kg</p></div>
+            <div class="detail-box"><label>Agreed Price</label><p>â‚¹${selectedOffer.price} / kg</p></div>
         </div>
 
+        <div style="background: #fbfdfc; border: 1px solid #e2ece7; border-radius: 8px; padding: 20px; margin-top: 24px;">
+            <h3 style="margin: 0 0 16px; font-size: 16px; color: #1a332a;">Final Handover Verification</h3>
 
-        <label>
-            Final Weight at Handover (kg)
-        </label>
+            <div style="display:flex; gap:16px; margin-bottom: 16px;">
+                <div style="flex:1;">
+                    <label style="margin-top:0; font-size:12px;">Final Authenticated Weight (kg)</label>
+                    <input type="number" id="finalWeight" class="filter-input" style="width:100%; margin-top:6px;" value="${lot.weight}" min="0">
+                </div>
+                <div style="flex:1;">
+                    <label style="margin-top:0; font-size:12px;">Final Price (â‚¹/kg)</label>
+                    <input type="number" id="finalPrice" class="filter-input" style="width:100%; margin-top:6px;" value="${selectedOffer.price}" min="0">
+                </div>
+            </div>
 
-        <input
-            type="number"
-            id="finalWeight"
-            placeholder="Enter final weight"
-            value="${lot.weight}"
-            min="0"
-        >
-
-
-        <label>
-            Final Price (₹/kg)
-        </label>
-
-        <input
-            type="number"
-            id="finalPrice"
-            value="${selectedOffer.price}"
-            min="0"
-        >
-
-
-        <br>
-
-
-        <button
-            class="primary-btn"
-            onclick="getLocation()">
-
-            📍 Capture GPS Location
-
-        </button>
-
-
-        <p id="gpsStatus">
-            Location not captured
-        </p>
-
-
-        <button
-            class="primary-btn"
-            onclick="confirmHandover()">
-
-            ✅ Confirm Digital Handover
-
-        </button>
-
-
-        <p id="message"></p>
-
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 16px;">
+                <div>
+                    <button class="secondary-btn" style="min-height:0; padding:8px 12px; font-size:13px;" onclick="getLocation()">ðŸ“ Capture Transfer GPS</button>
+                    <p id="gpsStatus" style="font-size:11px; color:#6a8277; margin-top:6px;">Location required for traceability log</p>
+                </div>
+                <button class="primary-btn" style="width:auto; margin:0;" onclick="confirmHandover()">âœ… Complete Digital Handover</button>
+            </div>
+        </div>
     `;
-
 }
 
-
 let handoverLocation = "";
-
 
 function getLocation() {
 
@@ -246,7 +138,7 @@ function getLocation() {
             document.getElementById(
                 "gpsStatus"
             ).innerText =
-                "📍 GPS Captured: " +
+                "ðŸ“ GPS Captured: " +
                 handoverLocation;
 
         },
@@ -284,47 +176,16 @@ function confirmHandover() {
     }
 
 
-    const finalWeight =
-        Number(
-            document.getElementById(
-                "finalWeight"
-            ).value
-        );
+    const finalWeight = Number(document.getElementById("finalWeight").value);
+    const finalPrice = Number(document.getElementById("finalPrice").value);
 
-
-    const finalPrice =
-        Number(
-            document.getElementById(
-                "finalPrice"
-            ).value
-        );
-
-
-    if (
-        !finalWeight ||
-        !finalPrice
-    ) {
-
-        alert(
-            "Please enter final weight and price."
-        );
-
+    if (!finalWeight || !finalPrice) {
+        alert("Please enter final weight and price.");
         return;
     }
 
-
-    const lots =
-        JSON.parse(
-            localStorage.getItem("lots")
-        ) || [];
-
-
-    const lot =
-        lots.find(
-            l =>
-                l.id ===
-                selectedOffer.lotId
-        );
+    const lots = JSON.parse(localStorage.getItem("lots")) || [];
+    const lot = lots.find(l => l.id === selectedOffer.lotId);
 
     if (!lot) {
         alert("Lot information is unavailable. Please choose an offer again.");
@@ -333,93 +194,133 @@ function confirmHandover() {
         return;
     }
 
-    const transactions = JSON.parse(localStorage.getItem("transactions")) || [];
-    if (transactions.some(transaction => transaction.lotId === lot.id)) {
-        alert("This lot has already been handed over.");
-        localStorage.removeItem("selectedOffer");
-        window.location.href = "earnings.html";
-        return;
-    }
-
-
-    const amount =
-        finalWeight *
-        finalPrice;
-
+    const amount = finalWeight * finalPrice; // Strict calculation
+    const user = JSON.parse(localStorage.getItem("user")) || { email: "collector_id_placeholder" };
 
     const transaction = {
-
-        transactionId:
-            "TXN" + Date.now(),
-
-        lotId:
-            lot.id,
-
-        material:
-            lot.material,
-
-        recycler:
-            selectedOffer.recycler,
-
-        collector: "Collector account",
-
-        finalWeight:
-            finalWeight,
-
-        finalPrice:
-            finalPrice,
-
-        amount:
-            amount,
-
-        location:
-            handoverLocation ||
-            lot.location,
-
-        timestamp:
-            new Date().toLocaleString(),
-
-        status:
-            "Completed"
-
+        transactionId: "TXN" + Date.now(),
+        lotId: lot.id,
+        material: lot.material,
+        recycler: selectedOffer.recycler,
+        collector: user.name || "Collector account",
+        finalWeight: finalWeight,
+        finalPrice: finalPrice,
+        amount: amount,
+        location: handoverLocation || lot.location,
+        timestamp: new Date().toLocaleString(),
+        status: "Pending" // Start as PENDING
     };
 
-
-    transactions.push(
-        transaction
-    );
-
-
-    localStorage.setItem(
-        "transactions",
-        JSON.stringify(
-            transactions
-        )
-    );
+    const transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+    // Duplicate check for localStorage fallback
+    if (!transactions.some(tx => tx.lotId === lot.id)) {
+        transactions.push(transaction);
+        localStorage.setItem("transactions", JSON.stringify(transactions));
+    }
 
     lot.status = "Handover Completed";
     lot.handoverAt = transaction.timestamp;
     lot.finalValue = amount;
     localStorage.setItem("lots", JSON.stringify(lots));
 
+    // Native Room DB Sync via EWasteStorePlugin
+    try {
+        if (typeof recordHandoverEvent === "function") {
+            recordHandoverEvent({
+                lotId: lot.id,
+                collectorId: user.email,
+                recyclerId: selectedOffer.recyclerId,
+                eventType: "HANDOVER",
+                notes: "Handover completed at: " + transaction.location
+            });
+        }
 
-    localStorage.removeItem(
-        "selectedOffer"
-    );
+        if (typeof recordTransaction === "function") {
+            recordTransaction({
+                collectorId: user.email,
+                lotId: lot.id,
+                recyclerId: selectedOffer.recyclerId,
+                recyclerName: selectedOffer.recycler,
+                material: lot.material,
+                finalWeight: finalWeight,
+                pricePerKg: finalPrice,
+                amount: amount,
+                paymentStatus: "PENDING",
+                paymentMethod: "UPI",
+                location: transaction.location
+            });
+        }
 
+        if (typeof triggerSync === "function") {
+            triggerSync();
+        }
+    } catch(e) {
+        console.error("Native recording failed:", e);
+    }
 
-    alert(
-        "Digital handover completed!"
-    );
+    localStorage.removeItem("selectedOffer");
 
-
-    window.location.href =
-        "earnings.html";
+    alert("Digital handover completed! Transaction is pending payment.");
+    window.location.href = "earnings.html";
 
 }
 
+async function renderTimeline() {
+    const timelineEl = document.getElementById("handoverTimeline");
+    if (!timelineEl) return;
+
+    // Get current lot ID
+    const selectedOffer = JSON.parse(localStorage.getItem("selectedOffer"));
+    const lotId = selectedOffer ? selectedOffer.lotId : null;
+
+    let nativeEvents = [];
+    if (lotId && typeof getHandoverEvents === "function") {
+        try {
+            const res = await getHandoverEvents(lotId);
+            nativeEvents = res || [];
+        } catch (e) {}
+    }
+
+    // Default status mapping
+    let eventMap = {
+        "COLLECTION": false,
+        "LOT_CREATED": false,
+        "RECYCLER_SELECTED": false,
+        "PICKUP": false,
+        "HANDOVER": false,
+        "PAYMENT": false
+    };
+
+    nativeEvents.forEach(evt => {
+        if (eventMap[evt.eventType] !== undefined) {
+            eventMap[evt.eventType] = true;
+        }
+    });
+
+    const stages = [
+        { label: "Lot Created", status: eventMap["LOT_CREATED"] ? "completed" : "pending" },
+        { label: "Recycler Selected", status: eventMap["RECYCLER_SELECTED"] ? "completed" : "pending" },
+        { label: "Handover Initiated", status: eventMap["HANDOVER"] ? "completed" : "pending" },
+        { label: "Weight Verified", status: eventMap["HANDOVER"] ? "completed" : "pending" },
+        { label: "Payment Recorded", status: eventMap["PAYMENT"] ? "completed" : "pending" }
+    ];
+
+    let html = "";
+    stages.forEach((stage, idx) => {
+        const isCompleted = stage.status === "completed";
+        const color = isCompleted ? "#087f5b" : "#e2ece7";
+        const fontColor = isCompleted ? "#fff" : "#6a8277";
+        const icon = isCompleted ? "âœ“" : "â³";
+        html += `<span style="background-color: ${color}; color: ${fontColor}; padding: 6px 12px; border-radius: 99px; font-size: 11px; font-weight:600; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">${icon} ${stage.label}</span>`;
+        if (idx < stages.length - 1) {
+            html += `<span style="color: #bacbc3; align-self: center;">â†’</span>`;
+        }
+    });
+    timelineEl.innerHTML = html;
+}
 
 loadHandover();
+renderTimeline();
 
 </script>
 

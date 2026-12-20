@@ -223,9 +223,11 @@ window.createLot = function() {
         return;
     }
 
-    const saveLot = function(image = "") {
+    const saveLot = async function(image = "") {
+        const lotId = "LOT-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+
         const lot = {
-            id: "LOT-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6).toUpperCase(),
+            id: lotId,
             material: material,
             weight: Number(weight),
             condition: condition,
@@ -238,6 +240,7 @@ window.createLot = function() {
             status: "Waiting for Recycler Offers"
         };
 
+        // Fallback: Save to localStorage for UI compatibility
         const lots = JSON.parse(localStorage.getItem("lots")) || [];
         lots.push(lot);
         try {
@@ -249,6 +252,33 @@ window.createLot = function() {
             }
             throw error;
         }
+
+        // Save natively using EWasteStorePlugin
+        try {
+            if (typeof saveLotOffline === "function") {
+                await saveLotOffline({
+                    id: lot.id,
+                    collectorId: user.email,
+                    category: lot.material,
+                    weightKg: lot.weight,
+                    quantity: 1,
+                    imagePath: lot.image,
+                    address: lot.location
+                });
+                console.log("Lot successfully saved to native Room DB");
+
+                // Trigger WorkManager sync
+                if (typeof triggerSync === "function") {
+                    triggerSync();
+                }
+            } else {
+                console.warn("saveLotOffline not found, native save skipped");
+            }
+        } catch (nativeError) {
+            console.error("Failed to save lot natively:", nativeError);
+            alert("Warning: Local database save failed, but temporary lot created.");
+        }
+
         alert("Lot created successfully!\n\nLot ID: " + lot.id);
         window.location.href = "offers.html";
     };
@@ -326,6 +356,8 @@ window.createLot = function() {
 
 <script src="js/capacitor.js"></script>
 <script src="js/geolocation.js"></script>
+<script src="js/capacitor.js"></script>
+<script src="js/ewaste-store.js"></script>
 <script src="js/i18n.js"></script>
 </body>
 

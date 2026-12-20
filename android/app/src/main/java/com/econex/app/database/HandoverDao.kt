@@ -18,6 +18,6 @@ interface HandoverDao {
     @Query("SELECT * FROM handover_events WHERE lotId = :lotId AND eventType = :eventType LIMIT 1")
     fun getEventByTypeAndLot(lotId: String, eventType: String): HandoverEventEntity?
 
-    @Query("SELECT * FROM handover_events WHERE syncStatus = 'PENDING'")
+    @Query("SELECT * FROM handover_events WHERE syncStatus IN ('PENDING', 'FAILED')")
     fun getPendingEvents(): List<HandoverEventEntity>
 }

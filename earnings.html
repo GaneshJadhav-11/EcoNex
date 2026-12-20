@@ -31,140 +31,183 @@
 
         <div id="transactions"></div>
 
+        <div class="page-title page-title--compact" style="margin-top: 30px;"><div><h2>Full Traceability Log</h2><p>Timeline of all scanned lots.</p></div></div>
+        <div id="traceabilityContainer"></div>
     </div>
 
 </div>
 
 
+<script src="js/capacitor.js"></script>
+<script src="js/ewaste-store.js"></script>
+
 <script>
 
-function loadEarnings() {
+async function renderTraceabilityLog(transactions) {
+    const container = document.getElementById("traceabilityContainer");
+    container.innerHTML = "";
 
-    const transactions =
-        JSON.parse(
-            localStorage.getItem(
-                "transactions"
-            )
-        ) || [];
+    if (!transactions || transactions.length === 0) {
+        container.innerHTML = `<div class="card"><p>No activity logs yet.</p></div>`;
+        return;
+    }
 
+    // For prototype efficiency, we just grab events for the most recent lots.
+    for (const tx of transactions) {
+        if (typeof getHandoverEvents === "function") {
+            try {
+                const events = await getHandoverEvents(tx.lotId);
+                if (events && events.length > 0) {
 
-    const container =
-        document.getElementById(
-            "transactions"
-        );
+                    let html = `<div class="card" style="margin-bottom: 10px;">
+                        <h4 style="margin-top:0;">Lot: ${tx.lotId}</h4>
+                        <ul style="list-style: none; padding-left: 0; margin-bottom: 0;">`;
 
+                    events.forEach(evt => {
+                        const date = new Date(evt.timestamp).toLocaleString();
+                        html += `
+                            <li style="margin-bottom: 8px; border-left: 2px solid #28a745; padding-left: 10px;">
+                                <strong style="display:block;">${evt.eventType.replace("_", " ")}</strong>
+                                <small style="color: #666;">${date}</small>
+                                ${evt.notes ? `<br><small style="color: #444;">${evt.notes}</small>` : ''}
+                            </li>
+                        `;
+                    });
 
+                    html += `</ul></div>`;
+                    container.innerHTML += html;
+                }
+            } catch (e) {
+                console.warn("Could not load events for lot: " + tx.lotId, e);
+            }
+        }
+    }
+}
+
+async function loadEarnings() {
+
+    let transactions = [];
     let total = 0;
+    const user = JSON.parse(localStorage.getItem("user")) || { email: "collector_id_placeholder" };
 
+    try {
+        const nativeData = await getTransactions(user.email);
+        if (nativeData && nativeData.transactions && nativeData.transactions.length > 0) {
+            transactions = nativeData.transactions;
+            total = nativeData.totalEarnings || 0;
+        } else {
+            // Fallback
+            transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+            transactions.forEach(t => total += Number(t.amount || 0));
+        }
+    } catch(e) {
+        console.error("Native fetch failed, using fallback:", e);
+        transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+        transactions.forEach(t => total += Number(t.amount || 0));
+    }
+
+    const container = document.getElementById("transactions");
 
     container.innerHTML = "";
     document.getElementById("transactionCount").innerText = transactions.length;
 
-
-    if (
-        transactions.length === 0
-    ) {
-
+    if (transactions.length === 0) {
         container.innerHTML = `
-
             <div class="card">
-
-                <h3>
-                    No completed transactions
-                </h3>
-
-                <p>
-                    Your completed transactions
-                    will appear here.
-                </p>
-
+                <h3>No completed transactions</h3>
+                <p>Your completed transactions will appear here.</p>
             </div>
-
         `;
-
+        document.getElementById("total").innerText = "₹0";
         return;
     }
 
     transactions
         .slice()
         .reverse()
-        .forEach(
-        transaction => {
+        .forEach(transaction => {
+            const amount = transaction.amount || transaction.finalPrice * transaction.finalWeight || 0;
+            const status = transaction.paymentStatus || transaction.status || "Completed";
+            const txId = transaction.transactionId || transaction.id;
+            const material = transaction.material || "E-Waste";
+            const location = transaction.location || "N/A";
+            const isPending = status.toUpperCase() === "PENDING";
 
-            total +=
-                Number(
-                    transaction.amount
-                );
+            // Sync Status UI
+            const syncState = transaction.syncStatus || "PENDING";
+            let syncBadge = `<span style="font-size: 10px; padding: 2px 6px; border-radius: 4px; background: #eee; color: #555;">⏳ Syncing...</span>`;
+            if (syncState === "SYNCED") syncBadge = `<span style="font-size: 10px; padding: 2px 6px; border-radius: 4px; background: #d4edda; color: #155724;">☁️ Synced to Cloud</span>`;
+            if (syncState === "FAILED" || syncState === "REJECTED") syncBadge = `<span style="font-size: 10px; padding: 2px 6px; border-radius: 4px; background: #f8d7da; color: #721c24;">⚠️ Sync Failed <button onclick="triggerSync()" style="border:none; background:transparent; color:#721c24; text-decoration:underline; font-size:10px; padding:0; cursor:pointer;">Retry</button></span>`;
 
+            // Weight Discrepancy Calculation
+            const lots = JSON.parse(localStorage.getItem("lots")) || [];
+            const originalLot = lots.find(l => l.id === transaction.lotId);
+            let discrepancyHtml = "";
+            if (originalLot && originalLot.weight && transaction.finalWeight) {
+                const diff = transaction.finalWeight - originalLot.weight;
+                if (Math.abs(diff) > 0.1) {
+                    discrepancyHtml = `<div style="background: #fff3cd; color: #856404; padding: 6px; border-radius: 4px; margin-top: 5px; font-size: 12px;">
+                        <strong>⚠️ Weight Discrepancy:</strong> Expected ${originalLot.weight} kg, Actual ${transaction.finalWeight} kg (Diff: ${diff > 0 ? '+' : ''}${diff.toFixed(2)} kg)
+                    </div>`;
+                }
+            }
 
             container.innerHTML += `
-
                 <div class="lot-card">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <h3 style="margin-top:0;">${txId}</h3>
+                        ${syncBadge}
+                    </div>
+                    <p style="margin: 4px 0;"><strong>Lot:</strong> ${transaction.lotId}</p>
+                    <p style="margin: 4px 0;"><strong>Material:</strong> ${material}</p>
+                    <p style="margin: 4px 0;"><strong>Recycler:</strong> ${transaction.recycler || "Recycler"}</p>
 
-                    <h3>
-                        ${transaction.transactionId}
-                    </h3>
+                    <div style="background: #f9f9f9; padding: 8px; border-radius: 4px; margin: 10px 0;">
+                        <p style="margin: 0; font-size: 13px;"><strong>Receipt Breakdown:</strong></p>
+                        <p style="margin: 2px 0; font-size: 13px;">Final Weight: ${transaction.finalWeight} kg</p>
+                        <p style="margin: 2px 0; font-size: 13px;">Agreed Price: ₹${transaction.pricePerKg || transaction.finalPrice}/kg</p>
+                        <hr style="border: 0; border-top: 1px solid #ddd; margin: 6px 0;">
+                        <h3 style="margin: 0;">Total Earned: ₹${amount}</h3>
+                    </div>
 
-                    <p>
-                        Lot:
-                        ${transaction.lotId}
-                    </p>
+                    ${discrepancyHtml}
 
-                    <p>
-                        Material:
-                        ${transaction.material}
-                    </p>
-
-                    <p>
-                        Recycler:
-                        ${transaction.recycler}
-                    </p>
-
-                    <p>
-                        Final Weight:
-                        ${transaction.finalWeight}
-                        kg
-                    </p>
-
-                    <p>
-                        Final Price:
-                        ₹${transaction.finalPrice}/kg
-                    </p>
-
-                    <h3>
-                        Earned:
-                        ₹${transaction.amount}
-                    </h3>
-
-                    <p>
-                        📍 ${transaction.location}
-                    </p>
-
-                    <p>
-                        🕐 ${transaction.timestamp}
-                    </p>
-
-                    <p>
-                        Status:
-                        ✅ ${transaction.status}
-                    </p>
-
+                    <p style="margin: 4px 0;">📍 ${location}</p>
+                    <p style="margin: 4px 0; font-size: 12px; color: #666;">🕐 ${transaction.timestamp || new Date(transaction.createdAt).toLocaleString()}</p>
+                    <p style="margin: 4px 0;"><strong>Payment Status:</strong> ${isPending ? '⏳' : '✅'} ${status}</p>
+                    ${isPending ? `<button class="primary-btn" style="margin-top:10px; padding:8px 12px; font-size:14px;" onclick="markAsPaid('${transaction.lotId}')">Mark as Paid (Prototype)</button>` : ''}
                 </div>
-
             `;
+        });
 
-        }
-    );
-
-
-    document.getElementById(
-        "total"
-    ).innerText =
-        "₹" + total;
-
-
+    document.getElementById("total").innerText = "₹" + total;
+    renderTraceabilityLog(transactions);
 }
 
+async function markAsPaid(lotId) {
+    if (confirm("Confirm payment received? This is a prototype action.")) {
+        // Native update
+        if (typeof updatePaymentStatusNative === "function") {
+            try {
+                await updatePaymentStatusNative(lotId, "COMPLETED");
+            } catch (e) {
+                console.error("Native payment update failed:", e);
+            }
+        }
+
+        // LocalStorage fallback update
+        let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+        const tx = transactions.find(t => t.lotId === lotId);
+        if (tx) {
+            tx.paymentStatus = "COMPLETED";
+            tx.status = "COMPLETED";
+            localStorage.setItem("transactions", JSON.stringify(transactions));
+        }
+
+        // Refresh UI
+        loadEarnings();
+    }
+}
 
 loadEarnings();
 

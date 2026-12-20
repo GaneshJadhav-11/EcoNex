@@ -154,6 +154,23 @@ class EWasteRepository(context: Context) {
         db.recyclerProfileDao().getPendingProfiles()
     }
 
+    suspend fun syncRecyclerProfile(profile: RecyclerProfileEntity): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val response = api.syncRecyclerProfile(profile)
+            if (response.isSuccessful && response.body()?.success == true) {
+                db.recyclerProfileDao().insertProfile(profile.copy(syncStatus = "SYNCED"))
+                true
+            } else {
+                val newStatus = if (response.code() in 400..499) "REJECTED" else "FAILED"
+                db.recyclerProfileDao().insertProfile(profile.copy(syncStatus = newStatus))
+                false
+            }
+        } catch (e: Exception) {
+            db.recyclerProfileDao().insertProfile(profile.copy(syncStatus = "FAILED"))
+            false
+        }
+    }
+
     // Offers
     suspend fun saveOffer(offer: OfferEntity) = withContext(Dispatchers.IO) {
         db.offerDao().insertOffer(offer)
@@ -169,5 +186,22 @@ class EWasteRepository(context: Context) {
 
     suspend fun getPendingOffers(): List<OfferEntity> = withContext(Dispatchers.IO) {
         db.offerDao().getPendingOffers()
+    }
+
+    suspend fun syncOffer(offer: OfferEntity): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val response = api.syncOffer(offer)
+            if (response.isSuccessful && response.body()?.success == true) {
+                db.offerDao().insertOffer(offer.copy(syncStatus = "SYNCED"))
+                true
+            } else {
+                val newStatus = if (response.code() in 400..499) "REJECTED" else "FAILED"
+                db.offerDao().insertOffer(offer.copy(syncStatus = newStatus))
+                false
+            }
+        } catch (e: Exception) {
+            db.offerDao().insertOffer(offer.copy(syncStatus = "FAILED"))
+            false
+        }
     }
 }

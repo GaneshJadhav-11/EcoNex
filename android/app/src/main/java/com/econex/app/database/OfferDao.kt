@@ -18,6 +18,6 @@ interface OfferDao {
     @Query("SELECT * FROM offers WHERE recyclerId = :recyclerId ORDER BY createdAt DESC")
     fun getOffersByRecycler(recyclerId: String): List<OfferEntity>
 
-    @Query("SELECT * FROM offers WHERE syncStatus = 'PENDING'")
+    @Query("SELECT * FROM offers WHERE syncStatus IN ('PENDING', 'FAILED')")
     fun getPendingOffers(): List<OfferEntity>
 }

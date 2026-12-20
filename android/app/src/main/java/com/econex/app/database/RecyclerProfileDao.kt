@@ -19,6 +19,6 @@ interface RecyclerProfileDao {
     @Query("SELECT * FROM recycler_profiles WHERE recyclerId = :recyclerId LIMIT 1")
     fun getProfile(recyclerId: String): RecyclerProfileEntity?
 
-    @Query("SELECT * FROM recycler_profiles WHERE syncStatus = 'PENDING'")
+    @Query("SELECT * FROM recycler_profiles WHERE syncStatus IN ('PENDING', 'FAILED')")
     fun getPendingProfiles(): List<RecyclerProfileEntity>
 }

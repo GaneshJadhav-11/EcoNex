@@ -3,6 +3,8 @@ package com.econex.app.network
 import com.econex.app.model.EWasteLotEntity
 import com.econex.app.model.HandoverEventEntity
 import com.econex.app.model.TransactionEntity
+import com.econex.app.model.RecyclerProfileEntity
+import com.econex.app.model.OfferEntity
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.Response
@@ -42,6 +44,16 @@ data class SyncTransactionResponse(
     val currentStatus: String
 )
 
+data class SyncProfileResponse(
+    val success: Boolean,
+    val recyclerId: String
+)
+
+data class SyncOfferResponse(
+    val success: Boolean,
+    val offerId: String
+)
+
 interface ApiService {
 
     @POST("api/lots/sync")
@@ -59,6 +71,12 @@ interface ApiService {
 
     @POST("api/transactions/sync")
     suspend fun syncTransaction(@Body transaction: TransactionEntity): Response<SyncTransactionResponse>
+
+    @POST("api/recycler-profiles/sync")
+    suspend fun syncRecyclerProfile(@Body profile: RecyclerProfileEntity): Response<SyncProfileResponse>
+
+    @POST("api/offers/sync")
+    suspend fun syncOffer(@Body offer: OfferEntity): Response<SyncOfferResponse>
 
     @GET("api/transactions/{collectorId}")
     suspend fun getTransactions(@Path("collectorId") collectorId: String): Response<List<TransactionEntity>>

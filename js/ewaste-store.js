@@ -82,6 +82,90 @@ async function getTransactions(collectorId) {
     return { transactions: [], totalEarnings: 0 };
 }
 
+// Record transaction (earnings)
+async function recordTransaction(transactionData) {
+    const store = getEWasteStorePlugin();
+    if (store) {
+        try {
+            return await store.recordTransaction(transactionData);
+        } catch (e) {
+            console.error("Failed to record transaction:", e);
+        }
+    }
+}
+
+async function updatePaymentStatusNative(lotId, status) {
+    const store = getEWasteStorePlugin();
+    if (store) {
+        try {
+            return await store.updatePaymentStatus({ lotId: lotId, paymentStatus: status });
+        } catch (e) {
+            console.error("Failed to update payment status:", e);
+        }
+    }
+}
+
+// Recycler Profiles
+async function saveRecyclerProfileNative(profileData) {
+    const store = getEWasteStorePlugin();
+    if (store) {
+        try {
+            return await store.saveRecyclerProfile(profileData);
+        } catch (e) {
+            console.error("Failed to save recycler profile natively:", e);
+        }
+    }
+}
+
+async function getRecyclerProfileNative(recyclerId) {
+    const store = getEWasteStorePlugin();
+    if (store) {
+        try {
+            return await store.getRecyclerProfile({ id: recyclerId });
+        } catch (e) {
+            console.warn("Profile not found natively:", e);
+            return null;
+        }
+    }
+    return null;
+}
+
+// Offers
+async function submitOfferNative(offerData) {
+    const store = getEWasteStorePlugin();
+    if (store) {
+        try {
+            return await store.submitOffer(offerData);
+        } catch (e) {
+            console.error("Failed to submit offer natively:", e);
+        }
+    }
+}
+
+async function getOffersForLotNative(lotId) {
+    const store = getEWasteStorePlugin();
+    if (store) {
+        try {
+            return await store.getOffersForLot({ lotId: lotId });
+        } catch (e) {
+            console.error("Failed to get offers for lot:", e);
+        }
+    }
+    return null;
+}
+
+async function getOffersByRecyclerNative(recyclerId) {
+    const store = getEWasteStorePlugin();
+    if (store) {
+        try {
+            return await store.getOffersByRecycler({ recyclerId: recyclerId });
+        } catch (e) {
+            console.error("Failed to get offers by recycler:", e);
+        }
+    }
+    return null;
+}
+
 // Manual sync trigger
 async function triggerSync() {
     const store = getEWasteStorePlugin();
