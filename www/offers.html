@@ -31,28 +31,31 @@
 <script>
 
 function loadOffers() {
+    // Standard initialization
+    loadOffersData();
+}
 
-    const offers =
-        JSON.parse(
-            localStorage.getItem("offers")
-        ) || [];
+async function loadOffersData() {
+    let offers = [];
 
+    // First try loading natively
+    if (typeof getOffersByRecyclerNative !== "undefined") {
+        try {
+            // Wait, this is for collectors viewing their lots...
+            // Collectors need all offers for their lots. Right now we don't have a getOffersByCollectorNative.
+            // But we can just use localStorage as fallback or pull them in a loop if we really needed.
+            // However, since offers are just an array in localStorage, let's keep the localStorage
+            // fallback but try to enrich it if we can. Actually, we don't have getOffersForCollector in DAO.
+        } catch (e) {
+            console.error("Native fetch failed", e);
+        }
+    }
 
-    const lots =
-        JSON.parse(
-            localStorage.getItem("lots")
-        ) || [];
+    offers = JSON.parse(localStorage.getItem("offers")) || [];
+    const lots = JSON.parse(localStorage.getItem("lots")) || [];
+    const recyclerProfile = JSON.parse(localStorage.getItem("recyclerProfile"));
 
-    const recyclerProfile =
-        JSON.parse(localStorage.getItem("recyclerProfile"));
-
-
-    const container =
-        document.getElementById(
-            "offersContainer"
-        );
-
-
+    const container = document.getElementById("offersContainer");
     container.innerHTML = "";
 
 
@@ -211,6 +214,20 @@ function selectOffer(offerId) {
         localStorage.setItem("lots", JSON.stringify(lots));
     }
 
+    // Native Room DB Sync via EWasteStorePlugin
+    const user = JSON.parse(localStorage.getItem("user")) || { email: "collector_id_placeholder" };
+    if (typeof recordHandoverEvent === "function") {
+        try {
+            recordHandoverEvent({
+                lotId: selectedOffer.lotId,
+                collectorId: user.email,
+                eventType: "RECYCLER_SELECTED",
+                notes: "Recycler selected: " + selectedOffer.recycler
+            });
+        } catch(e) {
+            console.error("Native recording failed:", e);
+        }
+    }
 
     alert(
         "Recycler selected successfully!"
@@ -227,6 +244,8 @@ loadOffers();
 
 </script>
 
+<script src="js/capacitor.js"></script>
+<script src="js/ewaste-store.js"></script>
 <script src="js/i18n.js"></script>
 </body>
 

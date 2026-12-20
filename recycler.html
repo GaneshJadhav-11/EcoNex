@@ -1,760 +1,646 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Recycler Portal</title>
-
+    <title>Recycler Portal | EcoNex E-Waste Platform</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
-
-<body class="app-page recycler-page">
-
-<div class="page">
-
-    <!-- HEADER -->
-    <div class="header app-header">
-        <div><a class="brand brand--small" href="recycler.html"><span class="brand-mark">E</span><span>EcoNex</span></a><p>Recycler workspace • authorised network</p></div>
-        <button class="quiet-btn" onclick="logout()">Log out</button>
-    </div>
-
-
-    <!-- RECYCLER REGISTRATION -->
-    <div class="card form-card">
-        <span class="section-kicker">ONBOARDING</span><h2>Recycler profile</h2>
-<div id="verificationBadge"></div>
-        <p>
-            Add your facility details for admin verification. Only verified recyclers can make offers.
-        </p>
-
-        <br>
-
-        <label>Recycler / Firm Name</label>
-
-        <input
-            type="text"
-            id="recyclerName"
-            placeholder="Enter recycler or firm name"
-        >
-
-
-        <label>Contact Number</label>
-
-        <input
-            type="tel"
-            id="recyclerContact"
-            placeholder="Enter contact number"
-        >
-
-
-        <label>Facility Location</label>
-
-        <input
-            type="text"
-            id="recyclerLocation"
-            placeholder="Enter facility location"
-        >
-
-
-        <label>Accepted Materials</label>
-
-        <input
-            type="text"
-            id="acceptedMaterials"
-            placeholder="e.g. PCB, Cable, Battery"
-        >
-
-
-        <label>Authorization / Registration Number</label>
-
-        <input
-            type="text"
-            id="authorizationNumber"
-            placeholder="Enter authorization number"
-        >
-<label>
-    Authorization Document
-</label>
-
-<input
-    type="file"
-    id="authorizationDocument"
-    accept=".pdf,.jpg,.jpeg,.png"
->
-
-        <label>Pickup Availability</label>
-
-        <select id="pickupAvailability">
-
-            <option value="">
-                Select
-            </option>
-
-            <option value="Available">
-                Available
-            </option>
-
-            <option value="Not Available">
-                Not Available
-            </option>
-
-        </select>
-
-
-        <button
-            class="primary-btn"
-            onclick="saveRecyclerProfile()">
-
-            Save Recycler Profile
-
-        </button>
-
-
-        <p id="profileStatus"></p>
-
-    </div>
-
-
-    <!-- AVAILABLE LOTS -->
-
-    <div class="dashboard">
-
-        <div class="page-title"><div><span class="section-kicker">LIVE MARKETPLACE</span><h2>Available e-waste lots</h2><p>Review collector lots and submit a transparent offer.</p></div><div class="trust-chip">🛡 Verification required</div></div>
-
-        <div id="lotsContainer"></div>
-
-    </div>
-
-</div>
-
-
-<script>
-
-
-/* ===============================
-   SAVE RECYCLER PROFILE
-================================ */
-
-function saveRecyclerProfile() {
-
-    const name =
-        document.getElementById(
-            "recyclerName"
-        ).value.trim();
-
-
-    const contact =
-        document.getElementById(
-            "recyclerContact"
-        ).value.trim();
-
-
-    const location =
-        document.getElementById(
-            "recyclerLocation"
-        ).value.trim();
-
-
-    const materials =
-        document.getElementById(
-            "acceptedMaterials"
-        ).value.trim();
-
-
-    const authorization =
-        document.getElementById(
-            "authorizationNumber"
-        ).value.trim();
-
-
-    const pickup =
-        document.getElementById(
-            "pickupAvailability"
-        ).value;
-
-
-    const documentFile =
-        document.getElementById(
-            "authorizationDocument"
-        ).files[0];
-
-
-    if (
-        !name ||
-        !contact ||
-        !location ||
-        !materials ||
-        !authorization ||
-        !pickup
-    ) {
-
-        alert(
-            "Please complete all recycler details."
-        );
-
-        return;
-
-    }
-
-
-  function saveProfile(
-    documentData = null,
-    documentName = null
-) {
-
-    const existingProfile =
-        JSON.parse(
-            localStorage.getItem(
-                "recyclerProfile"
-            )
-        );
-
-
-    const recycler = {
-
-        id:
-            existingProfile
-            ?
-            existingProfile.id
-            :
-            "REC" + Date.now(),
-
-        name:
-            name,
-
-        contact:
-            contact,
-
-        location:
-            location,
-
-        acceptedMaterials:
-            materials,
-
-        authorizationNumber:
-            authorization,
-
-        documentName:
-    documentName !== null
-    ? documentName
-    : (existingProfile?.documentName || ""),
-
-documentData:
-    documentData !== null
-    ? documentData
-    : (existingProfile?.documentData || ""),
-
-        pickup:
-            pickup,
-
-        // Reset verification status so admin must verify any updated info
-        verificationStatus: "Pending Verification",
-
-        verifiedBy: "",
-        verifiedAt: "",
-        rejectionReason: "",
-
-        createdAt:
-            existingProfile
-            ?
-            existingProfile.createdAt
-            :
-            new Date().toLocaleString()
-    };
-
-
-    localStorage.setItem(
-        "recyclerProfile",
-        JSON.stringify(recycler)
-    );
-
-
-    document.getElementById(
-        "profileStatus"
-    ).innerHTML =
-        "🕐 Profile submitted for verification." +
-        "<br><strong>Status: Pending Verification</strong>";
-
-
-    loadLots();
-}
-
-    if (documentFile) {
-
-        const reader =
-            new FileReader();
-
-
-        reader.onload = function(event) {
-
-            saveProfile(
-                event.target.result,
-                documentFile.name
-            );
-
-        };
-
-
-        reader.readAsDataURL(
-            documentFile
-        );
-
-    }
-
-    else {
-
-        saveProfile();
-
-    }
-
-}
-
-
-/* ===============================
-   LOAD LOTS
-================================ */
-
-function loadLots() {
-
-    const lots =
-        JSON.parse(
-            localStorage.getItem("lots")
-        ) || [];
-
-
-    const container =
-        document.getElementById(
-            "lotsContainer"
-        );
-
-
-    container.innerHTML = "";
-
-
-    if (lots.length === 0) {
-
-        container.innerHTML = `
-
-            <div class="card">
-
-                <h3>No e-waste lots available.</h3>
-
-                <p>
-                    New collector lots will appear here.
-                </p>
-
+<body class="app-page">
+
+<div class="dashboard-layout">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <a class="brand" href="recycler.html">
+                <span class="brand-mark">E</span><span>EcoNex</span>
+            </a>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-group">
+                <p class="sidebar-label">Work</p>
+                <a href="#" class="sidebar-link active" onclick="switchTab('dashboard')">Dashboard</a>
+                <a href="#" class="sidebar-link" onclick="switchTab('incoming')">Incoming Lots</a>
+                <a href="#" class="sidebar-link" onclick="switchTab('marketplace')">Live Marketplace</a>
             </div>
+            <div class="sidebar-group">
+                <p class="sidebar-label">Finance & Traceability</p>
+                <a href="#" class="sidebar-link" onclick="switchTab('verification')">Verification</a>
+                <a href="earnings.html" class="sidebar-link">Transaction Ledger</a>
+            </div>
+            <div class="sidebar-group">
+                <p class="sidebar-label">Account</p>
+                <a href="#" class="sidebar-link" onclick="switchTab('profile')">Facility Profile</a>
+                <a href="#" class="sidebar-link" onclick="logout()" style="color: #c62828;">Log Out</a>
+            </div>
+        </nav>
+    </aside>
 
-        `;
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+        <header class="top-header">
+            <h2 id="pageTitle">Recycler Dashboard</h2>
+            <div id="headerSyncStatus" style="font-size: 13px; font-weight: 500;"></div>
+        </header>
 
-        return;
-    }
+        <div class="page-wrapper">
 
+            <!-- TAB: DASHBOARD -->
+            <div id="tab-dashboard" class="tab-content">
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <p>Incoming E-Waste Lots</p>
+                        <h3 id="statIncoming">0</h3>
+                    </div>
+                    <div class="summary-card">
+                        <p>Awaiting Verification</p>
+                        <h3 id="statAwaiting">0</h3>
+                    </div>
+                    <div class="summary-card">
+                        <p>Handovers Completed</p>
+                        <h3 id="statCompleted">0</h3>
+                    </div>
+                    <div class="summary-card">
+                        <p>Total E-Waste Received</p>
+                        <h3 id="statWeight">0 kg</h3>
+                    </div>
+                </div>
 
-    const currentProfile = JSON.parse(localStorage.getItem("recyclerProfile"));
-
-    lots.forEach(lot => {
-
-        if (lot.status === "Handover Completed") return;
-
-        const existingOffers =
-            JSON.parse(
-                localStorage.getItem("offers")
-            ) || [];
-
-
-        const hasOffer = existingOffers.some(
-            offer => offer.lotId === lot.id && offer.recyclerId === currentProfile?.id
-        );
-
-
-        container.innerHTML += `
-
-            <div class="lot-card">
-
-                <h2>
-                    ${lot.id}
-                </h2>
-
-
-                <p>
-                    ♻️ Material:
-                    <strong>
-                        ${lot.material}
-                    </strong>
-                </p>
-
-
-                <p>
-                    ⚖️ Approx Weight:
-                    <strong>
-                        ${lot.weight} kg
-                    </strong>
-                </p>
-
-
-                <p>
-                    🔧 Condition:
-                    ${lot.condition}
-                </p>
-
-
-                <p>
-                    📍 Location:
-                    ${lot.location}
-                </p>
-${
-    lot.image
-    ?
-    `
-    <div style="margin:15px 0;">
-
-        <p>
-            <strong>📷 E-Waste Image:</strong>
-        </p>
-
-        <img
-            src="${lot.image}"
-            alt="E-Waste Image"
-            style="
-                width:220px;
-                max-width:100%;
-                height:160px;
-                object-fit:cover;
-                border-radius:10px;
-                border:1px solid #ccc;
-                cursor:pointer;
-            "
-            onclick="openLotImage('${lot.id}')"
-        >
-
-        <p style="font-size:13px;color:#666;">
-            Click image to view full size
-        </p>
-
-    </div>
-    `
-    :
-    `
-    <p>
-        📷 No image uploaded
-    </p>
-    `
-}
-                <p>
-                    🕐 Created:
-                    ${lot.createdAt}
-                </p>
-
-
-                <p>
-                    📌 Status:
-                    <strong>
-                        ${lot.status}
-                    </strong>
-                </p>
-
-
-                ${
-                    hasOffer
-
-                    ?
-
-                    `
-
-                    <div class="success-box">
-
-                        ✅ Offer already submitted
-                        for this lot.
-
+                <div class="detail-grid">
+                    <div class="pro-table-wrapper" style="margin-bottom: 0;">
+                        <div class="pro-table-header">
+                            <h3>E-Waste Network Activity</h3>
+                        </div>
+                        <div style="padding: 20px;" id="activityFeed">
+                            <!-- Populated via JS -->
+                        </div>
                     </div>
 
-                    `
+                    <div class="pro-table-wrapper" style="margin-bottom: 0;">
+                        <div class="pro-table-header">
+                            <h3>E-Waste Material Summary</h3>
+                        </div>
+                        <table class="pro-table">
+                            <thead>
+                                <tr>
+                                    <th>Material Category</th>
+                                    <th>Weight Processed</th>
+                                </tr>
+                            </thead>
+                            <tbody id="materialSummaryTable">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
 
-                    :
+            <!-- TAB: INCOMING LOTS -->
+            <div id="tab-incoming" class="tab-content" style="display: none;">
+                <div class="pro-table-wrapper">
+                    <div class="pro-table-header">
+                        <h3>Incoming E-Waste Lots</h3>
+                    </div>
+                    <div class="filter-bar">
+                        <input type="text" class="filter-input" id="searchIncoming" placeholder="Search Lot ID or Collector" onkeyup="renderIncomingLots()">
+                        <select class="filter-input" id="filterIncomingStatus" onchange="renderIncomingLots()">
+                            <option value="ALL">All Statuses</option>
+                            <option value="Awaiting Verification">Awaiting Verification</option>
+                            <option value="Handover Completed">Handover Completed</option>
+                        </select>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table class="pro-table">
+                            <thead>
+                                <tr>
+                                    <th>Lot ID</th>
+                                    <th>Material</th>
+                                    <th>Collector</th>
+                                    <th>Expected Weight</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="incomingLotsTableBody">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
 
-                    `
+            <!-- TAB: MARKETPLACE -->
+            <div id="tab-marketplace" class="tab-content" style="display: none;">
+                <div class="pro-table-wrapper">
+                    <div class="pro-table-header">
+                        <h3>Live E-Waste Marketplace</h3>
+                    </div>
+                    <div id="marketplaceContainer" style="padding: 20px; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
 
-                    <hr>
+            <!-- TAB: VERIFICATION & DETAILS -->
+            <div id="tab-verification" class="tab-content" style="display: none;">
+                <div id="verificationContainer">
+                    <div class="card" style="margin:0; box-shadow:none;">
+                        <p style="color:#6a8277;">Select an incoming lot to verify receipt and view traceability.</p>
+                    </div>
+                </div>
+            </div>
 
-                    <h3>
-                        Submit Your Offer
-                    </h3>
+            <!-- TAB: PROFILE -->
+            <div id="tab-profile" class="tab-content" style="display: none;">
+                <div class="detail-panel form-card" style="margin:0 auto; max-width: 600px;">
+                    <h2 style="margin-bottom: 20px;">Facility Profile</h2>
+                    <div id="verificationBadge"></div>
 
+                    <label>Recycler / Firm Name</label>
+                    <input type="text" id="recyclerName" placeholder="Enter recycler or firm name">
 
-                    <label>
-                        Price per kg (₹)
-                    </label>
+                    <label>Contact Number</label>
+                    <input type="tel" id="recyclerContact" placeholder="Enter contact number">
 
-                    <input
-                        type="number"
-                        id="price-${lot.id}"
-                        placeholder="Enter your offer"
-                        min="0"
-                    >
+                    <label>Facility Location</label>
+                    <input type="text" id="recyclerLocation" placeholder="Enter facility location">
 
+                    <label>Accepted Materials</label>
+                    <input type="text" id="acceptedMaterials" placeholder="e.g. PCB, Laptops, Mobile Phones">
 
-                    <label>
-                        Pickup Availability
-                    </label>
+                    <label>Authorization / Registration Number</label>
+                    <input type="text" id="authorizationNumber" placeholder="Enter authorization number">
 
-                    <select
-                        id="pickup-${lot.id}">
-
-                        <option value="">
-                            Select
-                        </option>
-
-                        <option value="Available">
-                            Available
-                        </option>
-
-                        <option value="Not Available">
-                            Not Available
-                        </option>
-
+                    <label>Pickup Availability</label>
+                    <select id="pickupAvailability">
+                        <option value="Available">Available</option>
+                        <option value="Not Available">Not Available</option>
                     </select>
 
-
-                    <button
-                        class="primary-btn"
-                        onclick="
-                            submitOffer('${lot.id}')
-                        ">
-
-                        Submit Offer
-
-                    </button>
-
-                    `
-
-                }
-
+                    <button class="primary-btn" style="margin-top: 24px;" onclick="saveRecyclerProfile()">Save Recycler Profile</button>
+                    <p id="profileStatus" style="margin-top: 12px; font-size: 13px;"></p>
+                </div>
             </div>
 
-        `;
+        </div>
+    </main>
+</div>
 
+<script src="js/capacitor.js"></script>
+<script src="js/ewaste-store.js"></script>
+<script src="js/app.js"></script>
+
+<script>
+let currentLots = [];
+let currentOffers = [];
+let currentProfile = null;
+
+function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.sidebar-link').forEach(el => el.classList.remove('active'));
+
+    document.getElementById(`tab-${tabId}`).style.display = 'block';
+    event.currentTarget.classList.add('active');
+
+    const titles = {
+        'dashboard': 'Recycler Dashboard',
+        'incoming': 'Incoming E-Waste Lots',
+        'marketplace': 'Live E-Waste Marketplace',
+        'verification': 'Lot Verification & Traceability',
+        'profile': 'Facility Profile'
+    };
+    document.getElementById('pageTitle').innerText = titles[tabId];
+}
+
+async function loadDashboardData() {
+    currentProfile = JSON.parse(localStorage.getItem("recyclerProfile"));
+    currentLots = JSON.parse(localStorage.getItem("lots")) || [];
+
+    // Attempt native load for offers specific to this recycler
+    if (currentProfile && currentProfile.id && typeof getOffersByRecyclerNative === "function") {
+        try {
+            const res = await getOffersByRecyclerNative(currentProfile.id);
+            if (res && res.offers && res.offers.length > 0) {
+                currentOffers = res.offers;
+            } else {
+                currentOffers = JSON.parse(localStorage.getItem("offers")) || [];
+            }
+        } catch (e) {
+            currentOffers = JSON.parse(localStorage.getItem("offers")) || [];
+        }
+    } else {
+        currentOffers = JSON.parse(localStorage.getItem("offers")) || [];
+    }
+
+    renderDashboardSummary();
+    renderMaterialSummary();
+    renderActivityFeed();
+    renderIncomingLots();
+    renderMarketplace();
+}
+
+function renderDashboardSummary() {
+    if (!currentProfile) return;
+
+    let incomingCount = 0;
+    let awaitingCount = 0;
+    let completedCount = 0;
+    let totalWeight = 0;
+
+    currentLots.forEach(lot => {
+        if (lot.selectedRecyclerId === currentProfile.id) {
+            incomingCount++;
+            if (lot.status !== "Handover Completed") {
+                awaitingCount++;
+            } else {
+                completedCount++;
+                totalWeight += (lot.finalWeight || lot.weight || 0);
+            }
+        }
     });
 
+    document.getElementById('statIncoming').innerText = incomingCount;
+    document.getElementById('statAwaiting').innerText = awaitingCount;
+    document.getElementById('statCompleted').innerText = completedCount;
+    document.getElementById('statWeight').innerText = totalWeight.toFixed(2) + ' kg';
 }
-function openLotImage(lotId) {
-    const lots = JSON.parse(localStorage.getItem("lots")) || [];
-    const lot = lots.find(l => l.id === lotId);
 
-    if (!lot || !lot.image) {
-        alert("Image not found.");
+function renderMaterialSummary() {
+    if (!currentProfile) return;
+
+    const materialTotals = {};
+    currentLots.forEach(lot => {
+        if (lot.selectedRecyclerId === currentProfile.id && lot.status === "Handover Completed") {
+            const mat = lot.material || "Other E-Waste";
+            const w = lot.finalWeight || lot.weight || 0;
+            materialTotals[mat] = (materialTotals[mat] || 0) + w;
+        }
+    });
+
+    const tbody = document.getElementById('materialSummaryTable');
+    tbody.innerHTML = '';
+
+    const keys = Object.keys(materialTotals);
+    if(keys.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="2" style="text-align:center; color:#6a8277;">No e-waste processed yet</td></tr>`;
         return;
     }
 
-    window.open(lot.image, "_blank");
+    keys.sort((a,b) => materialTotals[b] - materialTotals[a]).forEach(mat => {
+        tbody.innerHTML += `
+            <tr>
+                <td><strong>${mat}</strong></td>
+                <td>${materialTotals[mat].toFixed(2)} kg</td>
+            </tr>
+        `;
+    });
 }
 
-function showVerificationStatus() {
+async function renderActivityFeed() {
+    const feed = document.getElementById('activityFeed');
+    feed.innerHTML = '';
+    let events = [];
 
-    const badge = document.getElementById("verificationBadge");
+    // Native Room fetch for traceability events
+    for (const lot of currentLots) {
+        if (lot.selectedRecyclerId === currentProfile?.id) {
+            if (typeof getHandoverEvents === "function") {
+                try {
+                    const res = await getHandoverEvents(lot.id);
+                    if (res && res.length > 0) {
+                        events = events.concat(res);
+                    }
+                } catch(e) {}
+            }
+        }
+    }
 
-    const profile =
-        JSON.parse(localStorage.getItem("recyclerProfile"));
-
-    if (!profile) {
-
-        badge.innerHTML = `
-            <div class="danger-box">
-                ⚠️ Recycler profile not found.
-            </div>
-        `;
-
+    if (events.length === 0) {
+        feed.innerHTML = `<p style="color:#6a8277; text-align:center; margin:0;">No recent network activity.</p>`;
         return;
     }
 
-    if (profile.verificationStatus === "Verified") {
+    // Sort by timestamp DESC
+    events.sort((a, b) => b.timestamp - a.timestamp);
 
-        badge.innerHTML = `
-            <div class="success-box">
-                <h3>🟢 ✓ VERIFIED RECYCLER</h3>
-                <p>Your recycler account has been verified by Admin.</p>
+    events.slice(0, 5).forEach(evt => {
+        const lot = currentLots.find(l => l.id === evt.lotId);
+        const dateStr = new Date(evt.timestamp).toLocaleString();
+        const mat = lot ? lot.material : 'E-Waste';
+        const w = lot ? (lot.finalWeight || lot.weight) : '';
+        const title = evt.eventType.replace("_", " ");
+
+        feed.innerHTML += `
+            <div style="border-left: 2px solid #087f5b; padding-left: 12px; margin-bottom: 16px;">
+                <h4 style="margin: 0 0 4px; font-size: 14px; color: #1a332a;">${title} <span style="font-weight:normal; color:#6a8277;">• ${dateStr}</span></h4>
+                <p style="margin: 0; font-size: 13px; color: #3b5c51;">Lot: ${evt.lotId} • ${mat} ${w ? `• ${w}kg` : ''}</p>
             </div>
         `;
+    });
+}
 
+function renderIncomingLots() {
+    const tbody = document.getElementById('incomingLotsTableBody');
+    tbody.innerHTML = '';
+    if (!currentProfile) return;
+
+    const searchTerm = document.getElementById('searchIncoming').value.toLowerCase();
+    const statusFilter = document.getElementById('filterIncomingStatus').value;
+
+    let incoming = currentLots.filter(lot => lot.selectedRecyclerId === currentProfile.id);
+
+    if (incoming.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#6a8277;">No incoming lots assigned.</td></tr>`;
+        return;
     }
 
-    else if (profile.verificationStatus === "Rejected") {
+    incoming.forEach(lot => {
+        let statusStr = lot.status === "Handover Completed" ? "Handover Completed" : "Awaiting Verification";
 
-        badge.innerHTML = `
-            <div class="danger-box">
-                <h3>🔴 ✕ RECYCLER REJECTED</h3>
-                <p>
-                    Reason:
-                    ${profile.rejectionReason || "Not specified"}
-                </p>
-            </div>
+        // Apply Filters
+        if (statusFilter !== "ALL" && statusStr !== statusFilter) return;
+        if (searchTerm && !lot.id.toLowerCase().includes(searchTerm) && !lot.material.toLowerCase().includes(searchTerm)) return;
+
+        let badgeClass = statusStr === "Handover Completed" ? "status-completed" : "status-awaiting";
+
+        tbody.innerHTML += `
+            <tr>
+                <td><strong>${lot.id}</strong></td>
+                <td>${lot.material}</td>
+                <td>Collector</td>
+                <td>${lot.weight} kg</td>
+                <td><span class="status-badge ${badgeClass}">${statusStr}</span></td>
+                <td>
+                    <button class="primary-btn" style="padding: 6px 12px; font-size: 12px; min-height: 0;" onclick="openVerification('${lot.id}')">View Details</button>
+                </td>
+            </tr>
         `;
+    });
+}
 
+function renderMarketplace() {
+    const container = document.getElementById('marketplaceContainer');
+    container.innerHTML = '';
+    if (!currentProfile) return;
+
+    let available = currentLots.filter(lot => lot.status !== "Handover Completed" && lot.selectedRecyclerId !== currentProfile.id);
+
+    if (available.length === 0) {
+        container.innerHTML = `<p style="color:#6a8277; grid-column: 1/-1;">No available e-waste lots in the marketplace.</p>`;
+        return;
     }
 
-    else {
+    available.forEach(lot => {
+        const hasOffer = currentOffers.some(o => o.lotId === lot.id);
 
-        badge.innerHTML = `
-            <div class="warning-box">
-                <h3>🟠 ⏳ PENDING VERIFICATION</h3>
-                <p>Your account is waiting for Admin verification.</p>
+        container.innerHTML += `
+            <div class="detail-panel" style="margin:0; padding:16px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
+                    <h3 style="margin:0; font-size:16px;">${lot.id}</h3>
+                    <span class="status-badge status-scheduled">Available</span>
+                </div>
+                <p style="margin:4px 0; font-size:13px;"><strong>Material:</strong> ${lot.material}</p>
+                <p style="margin:4px 0; font-size:13px;"><strong>Expected Weight:</strong> ${lot.weight} kg</p>
+                <p style="margin:4px 0; font-size:13px;"><strong>Location:</strong> ${lot.location}</p>
+
+                <hr style="border:0; border-top:1px solid #e2ece7; margin:12px 0;">
+
+                ${hasOffer ?
+                    `<p style="color:#087f5b; font-size:13px; font-weight:600; margin:0;">✅ Offer Submitted</p>`
+                    :
+                    `<div style="display:flex; gap:8px;">
+                        <input type="number" id="price-${lot.id}" placeholder="₹/kg" class="filter-input" style="width:80px;" min="0">
+                        <select id="pickup-${lot.id}" class="filter-input" style="flex-grow:1;">
+                            <option value="Available">Pickup</option>
+                            <option value="Not Available">No Pickup</option>
+                        </select>
+                    </div>
+                    <button class="primary-btn" style="width:100%; margin-top:10px; min-height:0; padding:8px;" onclick="submitOffer('${lot.id}')">Submit Offer</button>`
+                }
             </div>
         `;
+    });
+}
+
+async function openVerification(lotId) {
+    switchTab('verification');
+    const container = document.getElementById('verificationContainer');
+    const lot = currentLots.find(l => l.id === lotId);
+    if (!lot) return;
+
+    let transaction = null;
+    try {
+        const txs = JSON.parse(localStorage.getItem("transactions")) || [];
+        transaction = txs.find(t => t.lotId === lotId);
+    } catch(e) {}
+
+    let discrepancyHtml = "";
+    if (transaction && transaction.finalWeight && lot.weight) {
+        const diff = transaction.finalWeight - lot.weight;
+        if (Math.abs(diff) > 0.1) {
+            discrepancyHtml = `<div class="status-badge status-discrepancy" style="display:flex; width:100%; padding:12px; border-radius:8px; margin-bottom:16px;">
+                ⚠️ Weight Discrepancy: Expected ${lot.weight}kg, Final ${transaction.finalWeight}kg. Review Required.
+            </div>`;
+        }
+    }
+
+    container.innerHTML = `
+        <div class="detail-panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2ece7; padding-bottom:16px; margin-bottom:16px;">
+                <h2 style="margin:0; font-size:22px;">E-WASTE LOT DETAIL</h2>
+                <span class="status-badge ${lot.status === 'Handover Completed' ? 'status-completed' : 'status-awaiting'}">${lot.status === 'Handover Completed' ? 'Handover Completed' : 'Awaiting Verification'}</span>
+            </div>
+
+            ${discrepancyHtml}
+
+            <div class="detail-grid" style="margin-top:0;">
+                <div class="detail-box">
+                    <label>Lot ID</label>
+                    <p>${lot.id}</p>
+                </div>
+                <div class="detail-box">
+                    <label>Material</label>
+                    <p>${lot.material}</p>
+                </div>
+                <div class="detail-box">
+                    <label>Expected Weight</label>
+                    <p>${lot.weight} kg</p>
+                </div>
+                <div class="detail-box">
+                    <label>Final Verified Weight</label>
+                    <p>${transaction ? transaction.finalWeight + ' kg' : '<span style="color:#f57f17">Pending Handover</span>'}</p>
+                </div>
+                <div class="detail-box">
+                    <label>Payment Status</label>
+                    <p>${transaction ? transaction.paymentStatus : 'N/A'}</p>
+                </div>
+                <div class="detail-box">
+                    <label>Collector Location</label>
+                    <p>${lot.location}</p>
+                </div>
+            </div>
+
+            <h3 style="margin: 24px 0 16px; font-size: 16px;">E-Waste Traceability Timeline</h3>
+            <div id="lotTraceabilityTimeline" class="trace-timeline">
+                <div class="trace-item"><div class="trace-title">Loading Traceability...</div></div>
+            </div>
+
+            ${lot.status !== 'Handover Completed' ?
+                `<button class="primary-btn" style="width:100%;" onclick="alert('Proceeding with physical verification flow. Awaiting Collector Handover confirmation.')">Verify Receipt Physically</button>`
+                : `<div style="text-align:center; padding:12px; background:#e8f5e9; color:#1b5e20; border-radius:8px; font-weight:600;">✅ E-Waste Lot Successfully Verified & Received</div>`
+            }
+        </div>
+    `;
+
+    // Fetch actual native traceability timeline
+    if (typeof getHandoverEvents === "function") {
+        try {
+            const events = await getHandoverEvents(lotId);
+            const timelineEl = document.getElementById("lotTraceabilityTimeline");
+            if (events && events.length > 0) {
+                timelineEl.innerHTML = '';
+                events.forEach(evt => {
+                    timelineEl.innerHTML += `
+                        <div class="trace-item">
+                            <div class="trace-title">${evt.eventType.replace("_", " ")}</div>
+                            <div class="trace-time">${new Date(evt.timestamp).toLocaleString()}</div>
+                            ${evt.notes ? `<div style="font-size:12px; color:#3b5c51; margin-top:4px;">Ref: ${evt.notes}</div>` : ''}
+                        </div>
+                    `;
+                });
+            } else {
+                timelineEl.innerHTML = `<div class="trace-item pending"><div class="trace-title" style="color:#6a8277;">Traceability data pending...</div></div>`;
+            }
+        } catch(e){}
     }
 }
+
 
 /* ===============================
-   LOGOUT
+   OFFER SUBMISSION
 ================================ */
-
-function logout() {
-
-    localStorage.removeItem(
-        "currentRole"
-    );
-
-    window.location.href =
-        "index.html";
-
-}
-
-
-/* ===============================
-   LOAD SAVED PROFILE
-================================ */
-
-function loadProfile() {
-
-    const profile =
-        JSON.parse(
-            localStorage.getItem(
-                "recyclerProfile"
-            )
-        );
-
-
-    if (!profile) return;
-
-
-    document.getElementById(
-        "recyclerName"
-    ).value =
-        profile.name;
-
-
-    document.getElementById(
-        "recyclerContact"
-    ).value =
-        profile.contact;
-
-
-    document.getElementById(
-        "recyclerLocation"
-    ).value =
-        profile.location;
-
-
-    document.getElementById(
-        "acceptedMaterials"
-    ).value =
-        profile.acceptedMaterials;
-
-
-    document.getElementById(
-        "authorizationNumber"
-    ).value =
-        profile.authorizationNumber;
-
-
-    document.getElementById(
-        "pickupAvailability"
-    ).value =
-        profile.pickup;
-
-
-    document.getElementById(
-        "profileStatus"
-    ).innerHTML =
-
-        "Verification Status: " +
-
-        `<strong>
-            ${profile.verificationStatus}
-        </strong>`;
-
-}
-
-
-loadProfile();
-showVerificationStatus();
-loadLots();
 function submitOffer(lotId) {
-    const profile = JSON.parse(localStorage.getItem("recyclerProfile"));
-
-    if (!profile) {
-        alert("Please register your recycler profile first.");
+    if (!currentProfile) {
+        alert("Please register your facility profile first.");
+        switchTab('profile');
         return;
     }
 
-    if (profile.verificationStatus !== "Verified") {
-        alert("Your recycler account is not verified yet.");
-        return;
-    }
-
-    const priceInput = document.getElementById(`price-${lotId}`);
-    const pickupInput = document.getElementById(`pickup-${lotId}`);
-
-    const price = Number(priceInput.value);
-    const pickup = pickupInput.value;
+    const price = Number(document.getElementById(`price-${lotId}`).value);
+    const pickup = document.getElementById(`pickup-${lotId}`).value;
 
     if (!price || price <= 0) {
-        alert("Please enter a valid price.");
-        return;
-    }
-
-    if (!pickup) {
-        alert("Please select pickup availability.");
-        return;
-    }
-
-    const offers = JSON.parse(localStorage.getItem("offers")) || [];
-
-    if (offers.some(offer => offer.lotId === lotId && offer.recyclerId === profile.id)) {
-        alert("You have already submitted an offer for this lot.");
+        alert("Please enter a valid price per kg.");
         return;
     }
 
     const newOffer = {
         id: "OFFER" + Date.now(),
         lotId: lotId,
-        recycler: profile.name,
-        recyclerId: profile.id,
+        recycler: currentProfile.name,
+        recyclerId: currentProfile.id,
         price: price,
         pickup: pickup,
         createdAt: new Date().toLocaleString()
     };
 
+    let offers = JSON.parse(localStorage.getItem("offers")) || [];
     offers.push(newOffer);
-
     localStorage.setItem("offers", JSON.stringify(offers));
 
-    const lots = JSON.parse(localStorage.getItem("lots")) || [];
-    const lot = lots.find(lot => lot.id === lotId);
+    // Native Room DB Integration
+    try {
+        if (typeof submitOfferNative === "function") {
+            submitOfferNative({
+                id: newOffer.id,
+                lotId: newOffer.lotId,
+                recyclerId: newOffer.recyclerId,
+                recyclerName: newOffer.recycler,
+                price: newOffer.price,
+                pickup: newOffer.pickup
+            });
+        }
+    } catch (e) {}
 
-    if (lot) {
-        lot.status = "Offer Received";
-        localStorage.setItem("lots", JSON.stringify(lots));
+    loadDashboardData();
+}
+
+/* ===============================
+   PROFILE MANAGEMENT
+================================ */
+async function saveRecyclerProfile() {
+    const name = document.getElementById("recyclerName").value.trim();
+    const contact = document.getElementById("recyclerContact").value.trim();
+    const location = document.getElementById("recyclerLocation").value.trim();
+    const materials = document.getElementById("acceptedMaterials").value.trim();
+    const authorization = document.getElementById("authorizationNumber").value.trim();
+    const pickup = document.getElementById("pickupAvailability").value;
+
+    if (!name || !contact || !location || !materials || !authorization) {
+        alert("Please complete all facility details.");
+        return;
     }
 
-    alert("Offer submitted successfully!");
+    const user = JSON.parse(localStorage.getItem("user"));
+    if (!user || !user.email) return;
 
-    loadLots();
+    const recycler = {
+        id: user.email,
+        name: name,
+        contact: contact,
+        location: location,
+        acceptedMaterials: materials,
+        authorizationNumber: authorization,
+        pickup: pickup,
+        verificationStatus: "Pending Verification",
+        syncStatus: "PENDING"
+    };
+
+    localStorage.setItem("recyclerProfile", JSON.stringify(recycler));
+
+    // Native Room DB Integration
+    try {
+        if (typeof saveRecyclerProfileNative === "function") {
+            await saveRecyclerProfileNative({
+                id: recycler.id,
+                name: recycler.name,
+                contact: recycler.contact,
+                location: recycler.location,
+                acceptedMaterials: recycler.acceptedMaterials,
+                authorizationNumber: recycler.authorizationNumber,
+                pickup: recycler.pickup,
+                verificationStatus: recycler.verificationStatus
+            });
+        }
+    } catch (e) {}
+
+    document.getElementById("profileStatus").innerHTML = "✅ Profile securely saved to local database. Awaiting Admin verification.";
+    loadDashboardData();
 }
+
+function loadProfileUI() {
+    const profile = JSON.parse(localStorage.getItem("recyclerProfile"));
+    if (!profile) return;
+
+    document.getElementById("recyclerName").value = profile.name;
+    document.getElementById("recyclerContact").value = profile.contact;
+    document.getElementById("recyclerLocation").value = profile.location;
+    document.getElementById("acceptedMaterials").value = profile.acceptedMaterials;
+    document.getElementById("authorizationNumber").value = profile.authorizationNumber;
+    document.getElementById("pickupAvailability").value = profile.pickup;
+
+    if (profile.verificationStatus === "Verified") {
+        document.getElementById("verificationBadge").innerHTML = `<span class="status-badge status-completed" style="margin-bottom:16px;">✓ Verified Network Recycler</span>`;
+    } else {
+        document.getElementById("verificationBadge").innerHTML = `<span class="status-badge status-awaiting" style="margin-bottom:16px;">⏳ Pending Admin Verification</span>`;
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    loadProfileUI();
+    loadDashboardData();
+});
+
 </script>
-
-<script src="js/i18n.js"></script>
 </body>
-
 </html>
